@@ -1,0 +1,23 @@
+{
+  "_comentario": "Caminhos relativos a ATIVOS_DIR (padrao: $PROJETO_RAIZ/ativos). Ajuste ao seu projeto ou aponte PASTAS_JSON para uma copia propria.",
+  "pastas": {
+    "foto": ["midia/fotos", "marca/personagens"],
+    "imagem": ["midia/imagens-ia", "midia/screenshots", "marca/padroes-e-texturas", "marca/templates"],
+    "icone": ["marca/icones"],
+    "marca": ["marca/logo", "marca/mascote", "marca/design-system"],
+    "video": ["midia/videos", "marca/animacoes"],
+    "audio": ["marca/audio"],
+    "publico": ["midia/banco-publico"],
+    "logo": ["midia/logos-de-ferramentas"],
+    "emoji": ["midia/emojis"],
+    "bandeira": ["midia/bandeiras"]
+  },
+  "ignorar": ["backups", "_invalidos", ".DS_Store"],
+  "saida_ia": "midia/imagens-ia",
+  "saida_publico": "midia/banco-publico",
+  "audio": "marca/audio",
+  "sfx_sintetizados": "marca/audio/sfx-sintetizados",
+  "apresentacoes": "apresentacoes",
+  "emojis": "midia/emojis",
+  "bandeiras": "midia/bandeiras"
+}

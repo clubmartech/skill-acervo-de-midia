@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobertura por cena</title>
+<style>
+:root{--bg:#f6f5fa;--card:#fff;--txt:#1d1b26;--sub:#5b5870;--linha:#dedbe9;--acento:#6d28d9;--acento-txt:#fff;
+  --ok:#0f7b4b;--alerta:#a15c00;--erro:#b42318;--chip:#efeafd}
+@media (prefers-color-scheme:dark){:root{--bg:#121118;--card:#1c1a25;--txt:#ece9f6;--sub:#a7a3bd;--linha:#2f2c3d;
+  --acento:#a78bfa;--acento-txt:#140f24;--ok:#4ade80;--alerta:#fbbf24;--erro:#f87171;--chip:#2a2440}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--linha);padding:12px 16px;
+  display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+header h1{font-size:17px;margin:0 8px 0 0}
+.prog{color:var(--sub);font-size:14px}
+.barra{flex:1 1 140px;height:6px;background:var(--linha);border-radius:3px;overflow:hidden;min-width:120px}
+.barra i{display:block;height:100%;background:var(--acento);width:0}
+button,.btn{font:inherit;border:1px solid var(--linha);background:var(--card);color:var(--txt);border-radius:8px;
+  padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--acento)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+button.prim{background:var(--acento);color:var(--acento-txt);border-color:var(--acento)}
+button[aria-pressed=true].escolher{background:var(--ok);color:#fff;border-color:var(--ok)}
+button[aria-pressed=true].recusar{background:var(--erro);color:#fff;border-color:var(--erro)}
+input[type=text],input[type=number],textarea{font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--linha);
+  border-radius:6px;padding:6px 8px}
+main{max-width:1280px;margin:0 auto;padding:16px}
+section.cena{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:16px;margin:0 0 18px}
+.cab{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.cab h2{margin:0;font-size:18px}
+.tempo{color:var(--sub);font-variant-numeric:tabular-nums}
+.estado{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--chip)}
+.estado.ok{color:var(--ok)} .estado.pend{color:var(--alerta)}
+.fala{margin:8px 0 2px;font-size:16px}
+.meta{color:var(--sub);font-size:13px;margin:2px 0}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.cand{border:2px solid var(--linha);border-radius:10px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.cand.escolhido{border-color:var(--ok)} .cand.recusado{opacity:.45}
+.midia{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
+.midia img,.midia video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.midia video{opacity:0;transition:opacity .15s}
+.midia.tocando video{opacity:1}
+.selo{position:absolute;left:6px;top:6px;font-size:12px;background:rgba(0,0,0,.7);color:#fff;padding:2px 6px;border-radius:4px}
+.corpo{padding:8px 10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.lic{font-size:12px}
+.lic.credito{color:var(--alerta);font-weight:600}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.acoes button,.acoes .btn{padding:5px 9px;font-size:13px}
+.detalhe{margin-top:14px;border-top:1px dashed var(--linha);padding-top:14px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.detalhe video{width:100%;max-height:420px;background:#000;border-radius:8px}
+.campos{display:flex;flex-direction:column;gap:8px}
+.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.linha input[type=number]{width:90px}
+.aviso{color:var(--alerta);font-size:13px}
+.vazio{color:var(--sub);font-style:italic}
+#story{display:none;gap:10px;overflow-x:auto;padding:6px 2px 14px}
+body.modo-story #story{display:flex} body.modo-story main section.cena{display:none}
+.quadro{flex:0 0 220px;background:var(--card);border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+.quadro .midia{aspect-ratio:16/9}
+.quadro p{margin:6px 8px;font-size:13px}
+body.so-pend section.cena.decidida{display:none}
+@media (max-width:760px){.detalhe{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Cobertura por cena</h1>
+  <span class="prog" id="prog"></span>
+  <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+  <label class="linha">Revisor <input type="text" id="revisor" size="12" autocomplete="name"></label>
+  <button id="bPend" aria-pressed="false">Só pendentes</button>
+  <button id="bStory" aria-pressed="false">Storyboard</button>
+  <button class="prim" id="bExport">Baixar decisões</button>
+</header>
+<main>
+  <div id="story" role="list" aria-label="Storyboard das escolhas"></div>
+  <div id="cenas"></div>
+</main>
+<script>
+const D = /*__DADOS__*/null;
+const CHAVE = "cobertura:" + D.projeto;
+let est = { revisor: "", cenas: JSON.parse(JSON.stringify(D.decisoes || {})) };
+try { const s = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (s && s.cenas) est = s; } catch (e) {}
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(est)); } catch (e) {} };
+const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+const url = u => /^https?:\/\//i.test(String(u || "")) ? esc(u) : "";
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dec = id => (est.cenas[id] ||= { escolha: null, recusados: [], entrada: null, saida: null, nota: "" });
+const cands = id => D.candidatos[id] || [];
+const cand = (id, cid) => cands(id).find(c => c.cid === cid);
+
+document.getElementById("titulo").textContent = `Cobertura · ${D.projeto} · ${D.formato}`;
+const inpRev = document.getElementById("revisor");
+inpRev.value = est.revisor || "";
+inpRev.addEventListener("input", () => { est.revisor = inpRev.value; salvar(); });
+
+function cartao(c, r) {
+  const d = dec(c.id), escolhido = d.escolha === r.cid, recusado = (d.recusados || []).includes(r.cid);
+  const dur = r.duracao ? `${Math.round(r.duracao)} s` : "";
+  return `<article class="cand ${escolhido ? "escolhido" : ""} ${recusado ? "recusado" : ""}" data-cid="${r.cid}">
+    <div class="midia" data-v="${r.video ? url(r.video_previa) : ""}">
+      ${url(r.previa) ? `<img src="${url(r.previa)}" alt="${esc(r.titulo)}" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <span class="selo">${esc(r.fonte)}${r.video ? " · vídeo" : " · foto"}${dur ? " · " + dur : ""}</span>
+    </div>
+    <div class="corpo">
+      <div class="lic ${r.uso === "credito" ? "credito" : ""}">${esc(r.licenca)}${r.uso === "credito" ? " — crédito na peça" : ""}</div>
+      <div class="meta">${esc(String(r.autor || "").slice(0, 60))} · ${esc(r.dim)}</div>
+      <div class="acoes">
+        <button class="escolher" aria-pressed="${escolhido}" data-a="escolher">${escolhido ? "Escolhido" : "Escolher"}</button>
+        <button class="recusar" aria-pressed="${recusado}" data-a="recusar">Recusar</button>
+        <a class="btn" href="${url(r.pagina) || "#"}" target="_blank" rel="noopener noreferrer">Fonte ↗</a>
+      </div>
+    </div></article>`;
+}
+
+function detalhe(c) {
+  const d = dec(c.id), r = d.escolha && cand(c.id, d.escolha);
+  if (!r) return "";
+  const durCena = c.fim - c.inicio;
+  const ent = d.entrada ?? 0, sai = d.saida ?? (r.duracao ? Math.min(r.duracao, ent + durCena) : ent + durCena);
+  const curto = r.video && sai - ent < durCena - 0.05;
+  const player = r.video && r.video_previa
+    ? `<video controls preload="metadata" playsinline muted src="${url(r.video_previa)}" data-player></video>
+       <p class="meta">Se a prévia não tocar neste navegador, abra a fonte e anote os segundos à mão.</p>`
+    : `<img src="${url(r.previa)}" alt="" style="width:100%;border-radius:8px">`;
+  return `<div class="detalhe">
+    <div>${player}</div>
+    <div class="campos">
+      <strong>Trecho escolhido</strong>
+      ${r.video ? `<div class="linha"><label>Entrada (s) <input type="number" step="0.1" min="0" data-c="entrada" value="${ent.toFixed(1)}"></label>
+        <button data-a="marcar-entrada">Marcar entrada</button></div>
+      <div class="linha"><label>Saída (s) <input type="number" step="0.1" min="0" data-c="saida" value="${sai.toFixed(1)}"></label>
+        <button data-a="marcar-saida">Marcar saída</button></div>
+      <div class="${curto ? "aviso" : "meta"}">Trecho ${(sai - ent).toFixed(1)} s · cena ${durCena.toFixed(1)} s${curto ? " — menor que a cena" : ""}</div>`
+      : `<div class="meta">Foto: vira quadro parado com a duração da cena (${durCena.toFixed(1)} s).</div>`}
+      <label>Nota para a edição<br><textarea rows="3" style="width:100%" data-c="nota">${esc(d.nota)}</textarea></label>
+    </div></div>`;
+}
+
+function render() {
+  const cont = document.getElementById("cenas");
+  cont.innerHTML = D.cenas.map(c => {
+    const lista = cands(c.id), d = dec(c.id), ok = !!d.escolha;
+    return `<section class="cena ${ok ? "decidida" : ""}" id="cena-${esc(c.id)}" data-id="${esc(c.id)}" aria-labelledby="h-${esc(c.id)}">
+      <div class="cab"><h2 id="h-${esc(c.id)}">${esc(c.id)}</h2>
+        <span class="tempo">${fmt(c.inicio)}–${fmt(c.fim)} · ${(c.fim - c.inicio).toFixed(1)} s</span>
+        <span class="estado ${ok ? "ok" : "pend"}">${ok ? "decidida" : "pendente"}</span></div>
+      <p class="fala">${esc(c.fala) || '<span class="vazio">sem fala</span>'}</p>
+      <p class="meta">Visual pedido: ${esc(c.visual) || "—"} · busca: “${esc(c.consulta)}”</p>
+      ${lista.length ? `<div class="grade">${lista.map(r => cartao(c, r)).join("")}</div>` : '<p class="vazio">Sem candidatos: troque a consulta ou a fonte e rode buscar de novo.</p>'}
+      ${detalhe(c)}
+    </section>`;
+  }).join("");
+  story();
+  progresso();
+}
+
+function story() {
+  document.getElementById("story").innerHTML = D.cenas.map(c => {
+    const d = dec(c.id), r = d.escolha && cand(c.id, d.escolha);
+    return `<div class="quadro" role="listitem"><div class="midia">${r && url(r.previa) ? `<img src="${url(r.previa)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <span class="selo">${esc(c.id)} · ${fmt(c.inicio)}</span></div>
+      <p>${r ? "" : '<span class="aviso">sem escolha</span> · '}${esc((c.fala || c.visual || "").slice(0, 110))}</p></div>`;
+  }).join("");
+}
+
+function progresso() {
+  const n = D.cenas.filter(c => dec(c.id).escolha).length;
+  document.getElementById("prog").textContent = `${n} de ${D.cenas.length} cenas decididas`;
+  document.getElementById("barra").style.width = (100 * n / Math.max(D.cenas.length, 1)) + "%";
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const sec = b.closest("section.cena"); if (!sec) return;
+  const id = sec.dataset.id, d = dec(id), art = b.closest("[data-cid]"), cid = art && art.dataset.cid;
+  const a = b.dataset.a;
+  if (a === "escolher") { d.escolha = d.escolha === cid ? null : cid; d.recusados = (d.recusados || []).filter(x => x !== cid); d.entrada = null; d.saida = null; }
+  if (a === "recusar") { const r = new Set(d.recusados || []); r.has(cid) ? r.delete(cid) : r.add(cid); d.recusados = [...r]; if (d.escolha === cid) d.escolha = null; }
+  if (a === "marcar-entrada" || a === "marcar-saida") {
+    const v = sec.querySelector("[data-player]"); if (!v) return;
+    d[a === "marcar-entrada" ? "entrada" : "saida"] = Math.round(v.currentTime * 10) / 10;
+  }
+  d.revisor = est.revisor; salvar();
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+  document.querySelector(`#cena-${CSS.escape(id)} [data-a="${a}"]`)?.focus();
+});
+
+document.addEventListener("change", e => {
+  const el = e.target.closest("[data-c]"); if (!el) return;
+  const id = el.closest("section.cena").dataset.id, d = dec(id), campo = el.dataset.c;
+  d[campo] = campo === "nota" ? el.value : (el.value === "" ? null : Number(el.value));
+  salvar(); if (campo !== "nota") { const y = window.scrollY; render(); window.scrollTo(0, y); }
+});
+
+document.addEventListener("pointerover", e => {
+  const m = e.target.closest(".grade .midia[data-v]"); if (!m || !m.dataset.v || m.querySelector("video")) return;
+  const v = document.createElement("video");
+  Object.assign(v, { src: m.dataset.v, muted: true, loop: true, playsInline: true, preload: "none" });
+  v.setAttribute("aria-hidden", "true");
+  m.appendChild(v);
+  v.play().then(() => m.classList.add("tocando")).catch(() => v.remove());
+  m.addEventListener("pointerleave", () => { v.pause(); v.remove(); m.classList.remove("tocando"); }, { once: true });
+});
+
+const alterna = (id, cls) => { const b = document.getElementById(id); b.addEventListener("click", () => {
+  const on = document.body.classList.toggle(cls); b.setAttribute("aria-pressed", on); }); };
+alterna("bPend", "so-pend"); alterna("bStory", "modo-story");
+
+document.getElementById("bExport").addEventListener("click", () => {
+  const cenas = {};
+  for (const c of D.cenas) { const d = dec(c.id); if (d.escolha || (d.recusados || []).length || d.nota) cenas[c.id] = { ...d, revisor: est.revisor }; }
+  const blob = new Blob([JSON.stringify({ projeto: D.projeto, revisor: est.revisor, exportado: new Date().toISOString(), cenas }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "decisoes.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+render();
+</script>
+</body>
+</html>
